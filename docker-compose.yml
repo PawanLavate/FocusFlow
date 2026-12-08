@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: focus-flow-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: focusflow
+      POSTGRES_PASSWORD: focusflow_dev
+      POSTGRES_DB: focusflow
+    ports:
+      - "5432:5432"
+    volumes:
+      - focus-flow-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U focusflow -d focusflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  focus-flow-postgres:

@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Focus Flow</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="popup">
+      <header class="header">
+        <div class="logo" aria-hidden="true">↗</div>
+        <div>
+          <p class="eyebrow">FOCUS FLOW</p>
+          <h1>Blocked websites</h1>
+        </div>
+      </header>
+
+      <form id="add-form">
+        <label for="domain-input">Add a website</label>
+        <div class="input-row">
+          <input id="domain-input" name="domain" type="text" placeholder="youtube.com" autocomplete="url" required />
+          <button type="submit" disabled>Add</button>
+        </div>
+        <p class="hint">Include a domain, like reddit.com. Subdomains will be blocked too.</p>
+      </form>
+
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+      <section class="usage" aria-labelledby="usage-heading">
+        <div class="list-heading">
+          <h2 id="usage-heading">Time today</h2>
+          <span id="usage-total" class="usage-total">0 min</span>
+        </div>
+        <ul id="usage-list" class="usage-list"></ul>
+        <p id="usage-empty" class="usage-empty">Your website time will appear here as you browse.</p>
+        <p class="usage-note">Tracked on this device while a site is active and you’re not idle.</p>
+      </section>
+      <section class="usage visits" aria-labelledby="visits-heading">
+        <div class="list-heading">
+          <h2 id="visits-heading">Visits today</h2>
+          <span id="visit-total" class="usage-total">0</span>
+        </div>
+        <ul id="visit-list" class="usage-list"></ul>
+        <p id="visit-empty" class="usage-empty">Visits count each full page load.</p>
+      </section>
+      <section class="report-section" aria-label="Weekly report">
+        <button id="export-report" type="button">Export last 7 days CSV</button>
+        <p class="usage-note">Includes website time, visits, and focus sessions.</p>
+      </section>
+      <section class="sync-section" aria-labelledby="sync-heading">
+        <div class="list-heading">
+          <h2 id="sync-heading">Account sync</h2>
+        </div>
+        <p id="sync-account" class="usage-empty">Connect to your Focus Flow account to sync this device.</p>
+        <form id="sync-connect-form" class="sync-form">
+          <label for="sync-api">API address</label>
+          <input id="sync-api" type="url" value="http://localhost:3000" required />
+          <label for="sync-email">Account email</label>
+          <input id="sync-email" type="email" autocomplete="email" required />
+          <label for="sync-password">Password</label>
+          <input id="sync-password" type="password" autocomplete="current-password" required />
+          <button id="sync-connect" type="submit">Connect account</button>
+        </form>
+        <div class="sync-actions">
+          <button id="sync-now" type="button" disabled>Sync now</button>
+          <button id="sync-disconnect" class="remove-button" type="button" hidden>Disconnect</button>
+        </div>
+        <p id="sync-status" class="usage-note" role="status" aria-live="polite"></p>
+      </section>
+      <section class="policy-section" aria-labelledby="limit-heading">
+        <div class="list-heading">
+          <h2 id="limit-heading">Daily time limits</h2>
+        </div>
+        <form id="limit-form">
+          <label for="limit-domain">Set a limit for a website</label>
+          <div class="input-row">
+            <input id="limit-domain" type="text" placeholder="youtube.com" autocomplete="url" required />
+            <input id="limit-minutes" class="minutes-input" type="number" min="1" max="1440" value="30" aria-label="Daily limit in minutes" required />
+            <button type="submit" disabled>Set</button>
+          </div>
+          <p class="hint">Minutes per day. The site is blocked when its tracked time reaches the limit.</p>
+        </form>
+        <ul id="limit-list" class="domain-list limit-list"></ul>
+        <p id="limit-empty" class="empty-state">No daily limits set yet.</p>
+      </section>
+      <section class="policy-section" aria-labelledby="visit-limit-heading">
+        <div class="list-heading">
+          <h2 id="visit-limit-heading">Daily visit limits</h2>
+        </div>
+        <form id="visit-limit-form">
+          <label for="visit-limit-domain">Limit visits to a website</label>
+          <div class="input-row">
+            <input id="visit-limit-domain" type="text" placeholder="reddit.com" autocomplete="url" required />
+            <input id="visit-limit-count" class="minutes-input" type="number" min="1" max="1000" value="5" aria-label="Maximum visits per day" required />
+            <button type="submit" disabled>Set</button>
+          </div>
+          <p class="hint">After the limit is reached, the next page load is blocked until tomorrow.</p>
+        </form>
+        <ul id="visit-limit-list" class="domain-list limit-list"></ul>
+        <p id="visit-limit-empty" class="empty-state">No daily visit limits set yet.</p>
+      </section>
+      <section class="focus-section" aria-labelledby="focus-heading">
+        <div class="list-heading">
+          <h2 id="focus-heading">Focus session</h2>
+        </div>
+        <div class="focus-controls">
+          <label>Focus <input id="focus-minutes" type="number" min="1" max="180" value="25" aria-label="Focus duration in minutes" /></label>
+          <label>Break <input id="break-minutes" type="number" min="0" max="60" value="5" aria-label="Break duration in minutes" /></label>
+        </div>
+        <p id="focus-state" class="focus-state">No session active.</p>
+        <form id="focus-goal-form" class="focus-goal-form">
+          <label for="focus-goal">Daily completed session goal</label>
+          <div class="input-row">
+            <input id="focus-goal" class="minutes-input" type="number" min="1" max="20" value="4" required />
+            <button type="submit">Save goal</button>
+          </div>
+        </form>
+        <div class="focus-progress">
+          <span>Today <strong id="focus-today-count">0 / 4</strong></span>
+          <span>Streak <strong id="focus-streak">0 days</strong></span>
+        </div>
+        <div class="input-row">
+          <button id="start-focus" type="button">Start focus</button>
+          <button id="end-focus" class="remove-button" type="button" hidden>End session</button>
+        </div>
+        <form id="focus-domain-form" class="focus-domain-form">
+          <label for="focus-domain">Sites to block during focus</label>
+          <div class="input-row">
+            <input id="focus-domain" type="text" placeholder="reddit.com" autocomplete="url" required />
+            <button type="submit" disabled>Add</button>
+          </div>
+        </form>
+        <ul id="focus-domain-list" class="domain-list limit-list"></ul>
+        <p id="focus-domain-empty" class="empty-state">No focus sites selected.</p>
+        <div class="focus-history-heading">Recent sessions</div>
+        <ul id="focus-history" class="focus-history"></ul>
+        <p id="focus-history-empty" class="usage-empty">Completed and stopped sessions will appear here.</p>
+        <div class="focus-history-heading">Achievements</div>
+        <ul id="achievement-list" class="achievement-list"></ul>
+      </section>
+      <section class="policy-section" aria-labelledby="schedule-heading">
+        <div class="list-heading">
+          <h2 id="schedule-heading">Scheduled blocking</h2>
+        </div>
+        <form id="schedule-form">
+          <label for="schedule-domain">Block a website on a schedule</label>
+          <input id="schedule-domain" class="schedule-domain" type="text" placeholder="instagram.com" autocomplete="url" required />
+          <div class="schedule-times">
+            <label>From <input id="schedule-start" type="time" value="09:00" required /></label>
+            <label>Until <input id="schedule-end" type="time" value="17:00" required /></label>
+          </div>
+          <fieldset class="weekday-picker">
+            <legend>Days</legend>
+            <div class="weekday-grid">
+              <label><input type="checkbox" name="schedule-day" value="1" checked />M</label>
+              <label><input type="checkbox" name="schedule-day" value="2" checked />T</label>
+              <label><input type="checkbox" name="schedule-day" value="3" checked />W</label>
+              <label><input type="checkbox" name="schedule-day" value="4" checked />T</label>
+              <label><input type="checkbox" name="schedule-day" value="5" checked />F</label>
+              <label><input type="checkbox" name="schedule-day" value="6" />S</label>
+              <label><input type="checkbox" name="schedule-day" value="0" />S</label>
+            </div>
+          </fieldset>
+          <button class="schedule-submit" type="submit" disabled>Add schedule</button>
+          <p class="hint">Times use your device’s local timezone. An end time earlier than the start time runs overnight.</p>
+        </form>
+        <ul id="schedule-list" class="domain-list limit-list"></ul>
+        <p id="schedule-empty" class="empty-state">No schedules set yet.</p>
+      </section>
+      <section aria-labelledby="list-heading">
+        <div class="list-heading">
+          <h2 id="list-heading">Your list</h2>
+          <span id="site-count" class="count">0</span>
+        </div>
+        <ul id="domain-list" class="domain-list"></ul>
+        <p id="empty-state" class="empty-state">No websites blocked yet. Add one above to get started.</p>
+      </section>
+      <footer>Changes apply to new page loads.</footer>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

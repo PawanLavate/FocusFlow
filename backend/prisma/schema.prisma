@@ -1,0 +1,202 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  importFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum FocusSessionStatus {
+  IN_PROGRESS
+  COMPLETED
+  INTERRUPTED
+}
+
+model User {
+  id              String             @id @default(cuid())
+  name            String
+  email           String             @unique
+  passwordHash    String
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  devices         Device[]
+  policies        WebsitePolicy[]
+  usageSessions   UsageSession[]
+  dailyUsage      DailyUsage[]
+  hourlyUsage     HourlyUsage[]
+  blockedAttempts BlockedAttempt[]
+  focusSessions   FocusSession[]
+  productivityGoal ProductivityGoal?
+  achievements    UserAchievement[]
+}
+
+model Device {
+  id              String           @id @default(cuid())
+  userId          String
+  clientId        String
+  name            String
+  lastSeenAt      DateTime?
+  createdAt       DateTime         @default(now())
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  usageSessions   UsageSession[]
+  dailyUsage      DailyUsage[]
+  hourlyUsage     HourlyUsage[]
+  blockedAttempts BlockedAttempt[]
+  focusSessions   FocusSession[]
+
+  @@unique([userId, clientId])
+}
+
+model Website {
+  id              String           @id @default(cuid())
+  domain          String           @unique
+  category        String?
+  createdAt       DateTime         @default(now())
+  policies        WebsitePolicy[]
+  usageSessions   UsageSession[]
+  dailyUsage      DailyUsage[]
+  hourlyUsage     HourlyUsage[]
+  blockedAttempts BlockedAttempt[]
+}
+
+model WebsitePolicy {
+  id                      String     @id @default(cuid())
+  userId                  String
+  websiteId               String
+  dailyTimeLimitSeconds   Int?
+  dailyVisitLimit         Int?
+  cooldownMinutes         Int?
+  blockImmediately        Boolean    @default(false)
+  enabled                 Boolean    @default(true)
+  createdAt               DateTime   @default(now())
+  updatedAt               DateTime   @updatedAt
+  user                    User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  website                 Website    @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  schedules               Schedule[]
+
+  @@unique([userId, websiteId])
+  @@index([userId, enabled])
+}
+
+model Schedule {
+  id          String        @id @default(cuid())
+  policyId    String
+  days        Int[]
+  startTime   String
+  endTime     String
+  timeZone    String        @default("UTC")
+  createdAt   DateTime      @default(now())
+  policy      WebsitePolicy @relation(fields: [policyId], references: [id], onDelete: Cascade)
+
+  @@index([policyId])
+}
+
+model UsageSession {
+  id              String    @id @default(cuid())
+  userId          String
+  deviceId        String?
+  websiteId       String
+  startedAt       DateTime
+  endedAt         DateTime?
+  durationSeconds Int?
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  device          Device?   @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+  website         Website   @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startedAt])
+  @@index([websiteId, startedAt])
+}
+
+model DailyUsage {
+  id        String   @id @default(cuid())
+  userId    String
+  deviceId  String
+  websiteId String
+  date      DateTime @db.Date
+  seconds   Int      @default(0)
+  visits    Int      @default(0)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  device    Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  website   Website  @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, deviceId, websiteId, date])
+  @@index([userId, date])
+}
+
+model HourlyUsage {
+  id        String   @id @default(cuid())
+  userId    String
+  deviceId  String
+  websiteId String
+  date      DateTime @db.Date
+  hour      Int
+  seconds   Int      @default(0)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  device    Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  website   Website  @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, deviceId, websiteId, date, hour])
+  @@index([userId, date])
+}
+
+model BlockedAttempt {
+  id          String   @id @default(cuid())
+  userId      String
+  deviceId    String?
+  websiteId   String
+  reason      String
+  attemptedAt DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  device      Device?  @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+  website     Website  @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+
+  @@index([userId, attemptedAt])
+}
+
+model FocusSession {
+  id              String             @id @default(cuid())
+  userId          String
+  deviceId        String?
+  clientId        String?
+  startedAt       DateTime           @default(now())
+  endedAt         DateTime?
+  plannedMinutes  Int
+  breakMinutes    Int                @default(0)
+  status          FocusSessionStatus @default(IN_PROGRESS)
+  user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  device          Device?            @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, deviceId, clientId])
+  @@index([userId, startedAt])
+}
+
+model ProductivityGoal {
+  id                    String   @id @default(cuid())
+  userId                String   @unique
+  dailyFocusSessions    Int      @default(4)
+  dailyWebsiteSeconds   Int?
+  updatedAt             DateTime @updatedAt
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Achievement {
+  id          String            @id @default(cuid())
+  key         String            @unique
+  title       String
+  description String
+  users       UserAchievement[]
+}
+
+model UserAchievement {
+  id            String      @id @default(cuid())
+  userId        String
+  achievementId String
+  earnedAt      DateTime    @default(now())
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement   Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, achievementId])
+  @@index([userId, earnedAt])
+}

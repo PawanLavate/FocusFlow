@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "Focus Flow",
+  "version": "0.1.0",
+  "description": "A simple website blocker that helps you stay focused.",
+  "permissions": ["declarativeNetRequest", "storage", "tabs", "alarms", "idle"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "web_accessible_resources": [
+    {
+      "resources": ["blocked/blocked.html", "blocked/blocked.css"],
+      "matches": ["<all_urls>"]
+    }
+  ],
+  "action": {
+    "default_popup": "popup/popup.html"
+  },
+  "background": {
+    "service_worker": "background/service-worker.js"
+  }
+}
